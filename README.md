@@ -125,7 +125,7 @@ To maintain server cleanliness and a personal connection, all setup and AI inter
 1. Go to the public Discord server where the bot resides.
 2. Type `!createPet` in any channel.
 3. The bot will establish a secure DM link with you.
-4. Move to your Direct Messages with the bot. Follow the 4-stage numeric setup wizard to select your daemon's biological framework (species) and assign its designation (name).
+4. Move to your Direct Messages with the bot.Type again `!createPet` in the private channell. Follow the 4-stage numeric setup wizard to select your daemon's biological framework (species) and assign its designation (name).
 
 ### Command Interface
 Once initialization is complete (State 3), your daemon accepts the following precise commands:
