@@ -1,11 +1,9 @@
 package com.elliot.petbot;
 
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 
-abstract class GeneralPet {
+public abstract class GeneralPet {
     private String name;
     private boolean isAlive;
     private Stat hunger;
@@ -28,6 +26,22 @@ abstract class GeneralPet {
 
     public String getName() {return name;}
 
+    public int getHappinessTicks(){
+        return happinessTicks;
+    }
+
+    public void setHappinessTicks(int happinessTicks){
+        this.happinessTicks = happinessTicks;
+    }
+
+    public boolean getHasUpgraded(){
+        return hasUpgraded;
+    }
+
+    public void setHasUpgraded(boolean hasUpgraded){
+        this.hasUpgraded = hasUpgraded;
+    }
+
     public boolean getIsAlive(){return isAlive;}
 
     public void setIsAlive(boolean variable){
@@ -42,14 +56,8 @@ abstract class GeneralPet {
         return happiness;
     }
 
-    protected void startHeartbeat(MessageChannelUnion alertChannel){
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable);
-            thread.setDaemon(true); // This makes it a background process
-            return thread;
-        });
+    public void triggerDecay(MessageChannel alertChannel){
 
-        scheduler.scheduleAtFixedRate(() -> {
             this.hunger.decreaseValue();
             this.happiness.decreaseValue();
             alertChannel.sendMessage(this.getName() + " is getting hungrier. ").queue();
@@ -60,7 +68,6 @@ abstract class GeneralPet {
                 if (this.getIsAlive()){
                     this.setIsAlive(false);
                     alertChannel.sendMessage("I am sorry... " + this.getName() + " is dead. 💀").queue();
-                    scheduler.shutdown();
                 }
             }
 
@@ -75,7 +82,6 @@ abstract class GeneralPet {
 
                 }
             }
-        }, 43200, 43200, TimeUnit.SECONDS);
     }
 
     public void feed(){

@@ -15,27 +15,34 @@ public class OllamaClient {
     // 1. We switch to the /chat endpoint
     private static final String OLLAMA_CHAT_ENDPOINT = "http://localhost:11434/api/chat";
     private static final String AI_MODEL = "llama3.2:1b";
+    private static final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
     // 2. The Hippocampus: This array stores the entire conversation history
-    private static JsonArray messageHistory = new JsonArray();
 
-    public static String sendPrompt(String userMessage) {
+    public static String sendPrompt(String userMessage, JsonArray messageHistory) {
+
         try {
             // 3. Package the user's new message and add it to the memory bank
             JsonObject userMsg = new JsonObject();
             userMsg.addProperty("role", "user");
             userMsg.addProperty("content", userMessage);
-            messageHistory.add(userMsg);
+            String payloadString;
 
-            // 4. Build the payload, sending the ENTIRE messageHistory array
-            JsonObject requestJson = new JsonObject();
-            requestJson.addProperty("model", AI_MODEL);
-            requestJson.add("messages", messageHistory);
-            requestJson.addProperty("stream", false);
+            synchronized (messageHistory) {
+                messageHistory.add(userMsg);
 
-            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
-            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(OLLAMA_CHAT_ENDPOINT)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(requestJson.toString())).build();
+                // 4. Build the payload, sending the ENTIRE messageHistory array
+                JsonObject requestJson = new JsonObject();
+                requestJson.addProperty("model", AI_MODEL);
+                requestJson.add("messages", messageHistory);
+                requestJson.addProperty("stream", false);
+
+                payloadString = requestJson.toString();
+
+            }
+
+            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(OLLAMA_CHAT_ENDPOINT)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(payloadString)).build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
@@ -49,7 +56,11 @@ public class OllamaClient {
                 JsonObject botMsg = new JsonObject();
                 botMsg.addProperty("role", "assistant");
                 botMsg.addProperty("content", aiText);
-                messageHistory.add(botMsg);
+
+                synchronized (messageHistory){
+                    messageHistory.add(botMsg);
+                }
+
 
                 return aiText;
             } else {
@@ -61,17 +72,19 @@ public class OllamaClient {
             return "[System Error]: Failed to connect to local AI. Is Ollama running?";
         }
     }
-
-    public static void wipeMemory() {
-        messageHistory = new JsonArray();
+    //Creates a new chat history for the user.
+    public static void wipeMemory(UserSession session) {
+        session.setMessageHistory(new JsonArray());
     }
 
-    // 7. A method to wipe the memory when we stop the chat
-    public static void wipeMemory(String identity) {
-        wipeMemory();
+    //A method to wipe the memory when we stop the chat, and create a new history, importing the persona of the bot inside it.
+    public static void wipeMemory(String identity,  UserSession session) {
+
         JsonObject object = new JsonObject();
+        JsonArray freshHistory = new JsonArray();
         object.addProperty("role", "system");
         object.addProperty("content", identity);
-        messageHistory.add(object);
+        freshHistory.add(object);
+        session.setMessageHistory(freshHistory);
     }
 }

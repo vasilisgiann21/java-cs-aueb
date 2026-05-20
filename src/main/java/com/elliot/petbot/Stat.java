@@ -14,6 +14,20 @@ public  class Stat{
 
     }
 
+    public void setMaxValue(int maxValue){
+        this.maxValue=maxValue;
+    }
+
+    public void setCurrentValue(int currentValue){
+        if (currentValue < 0){
+            this.currentValue=0;
+        }else if (currentValue > maxValue){
+            this.currentValue=maxValue;
+        }else {
+            this.currentValue = currentValue;
+        }
+    }
+
     public int getCurrentValue(){
         return currentValue;
     }
